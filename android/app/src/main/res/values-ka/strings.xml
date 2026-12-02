@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">ცვლა · Tsvla Log</string>
+    <string name="prev">წინა</string><string name="next">შემდეგი</string>
+    <string name="expected">მოსალოდნელი: %1$s ₾</string>
+    <string name="summary">%1$d ცვლა · %2$d სთ %3$d წთ</string>
+    <string name="receipt_unset">გადახდა ჯერ არ არის მითითებული</string>
+    <string name="actual">მიღებული: %1$s ₾</string><string name="delta">სხვაობა: %1$s ₾</string>
+    <string name="estimate_note">ეს სავარაუდო თანხაა. შეადარეთ ერთნაირად დათვლილი თანხები და ჩაის ფული ორჯერ არ ჩათვალოთ.</string>
+    <string name="enter_payment">გადახდის ჩაწერა</string><string name="payment_label">ამ თვეში მიღებული (₾)</string>
+    <string name="amount_error">შეამოწმეთ თანხა და სცადეთ თავიდან.</string><string name="clear_hint">გადასახდელის ჩანაწერის წასაშლელად ველი ცარიელი დატოვეთ.</string>
+    <string name="add">ცვლის დამატება</string><string name="edit">შეცვლა</string><string name="delete">წაშლა</string>
+    <string name="export">CSV-ის გატანა</string><string name="save">შენახვა</string><string name="cancel">გაუქმება</string>
+    <string name="empty">ამ თვეში ცვლები ჯერ არ არის.</string><string name="confirm_delete">წავშალოთ ეს ცვლა?</string>
+    <string name="write_error">ცვლილება ვერ შეინახა. სცადეთ თავიდან.</string>
+    <string name="job">სამუშაო ან ობიექტი</string><string name="date">დაწყების თარიღი (YYYY-MM-DD)</string>
+    <string name="start">დაწყება (HH:mm)</string><string name="end">დასრულება (HH:mm)</string><string name="pause">არაანაზღაურებადი შესვენება (წთ)</string>
+    <string name="rate">საათობრივი ანაზღაურება (₾)</string><string name="tips">ჩაის ფული ან ბონუსი (₾)</string>
+    <string name="invalid_shift">შეამოწმეთ სამუშაო, თარიღი, სამუშაო საათები, შესვენება და თანხები.</string>
+</resources>

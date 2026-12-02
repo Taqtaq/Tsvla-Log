@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Tsvla Log</string>
+    <string name="prev">Previous</string><string name="next">Next</string>
+    <string name="expected">Expected: %1$s GEL</string>
+    <string name="summary">%1$d shifts · %2$d h %3$d min</string>
+    <string name="receipt_unset">No payment recorded</string>
+    <string name="actual">Received: %1$s GEL</string><string name="delta">Difference: %1$s GEL</string>
+    <string name="estimate_note">Estimate only. Compare amounts on the same basis and avoid counting tips twice.</string>
+    <string name="enter_payment">Record payment</string><string name="payment_label">Received for this month (GEL)</string>
+    <string name="amount_error">Check the amount and try again.</string><string name="clear_hint">Leave blank to remove the payment.</string>
+    <string name="add">Add shift</string><string name="edit">Edit</string><string name="delete">Delete</string>
+    <string name="export">Export CSV</string><string name="save">Save</string><string name="cancel">Cancel</string>
+    <string name="empty">No shifts this month.</string><string name="confirm_delete">Delete this shift?</string>
+    <string name="write_error">Could not save the change. Try again.</string>
+    <string name="job">Job or venue</string><string name="date">Start date (YYYY-MM-DD)</string>
+    <string name="start">Starts (HH:mm)</string><string name="end">Ends (HH:mm)</string><string name="pause">Unpaid break (minutes)</string>
+    <string name="rate">Hourly rate (GEL)</string><string name="tips">Tips or bonus (GEL)</string>
+    <string name="invalid_shift">Check the job, date, shift times, break and amounts.</string>
+</resources>
