@@ -18,7 +18,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +38,8 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 private val localZone = ZoneId.of("Asia/Tbilisi")
 private fun today() = LocalDate.now(localZone)
@@ -104,30 +109,38 @@ private fun LogScreen(model: LogModel) {
     }
     val expected = data.shifts.sumOf { it.result().expectedTet }
     val paid = data.receipt?.receivedTet
+    var chosenIso by rememberSaveable { mutableStateOf<String?>(null) }
+    val currentDate = today()
+    val selectedDay = chosenIso?.let(LocalDate::parse)?.takeIf { YearMonth.from(it)==data.month }
+        ?: currentDate.takeIf { YearMonth.from(it)==data.month } ?: data.month.atDay(1)
+    val grouped = remember(data.shifts) { data.shifts.groupBy(Shift::workDate) }
+    val counts = remember(grouped) { grouped.mapValues { (_, rows) -> rows.size } }
+    val selectedShifts = grouped[selectedDay.toString()].orEmpty()
+    val locale = LocalConfiguration.current.locales[0]
+    val dayLabel = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(selectedDay)
     Scaffold { inset ->
-        LazyColumn(Modifier.padding(inset).fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { Text(stringResource(R.string.app_name), style=MaterialTheme.typography.headlineMedium) }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick={model.step(-1)}) { Text(stringResource(R.string.prev)) }
-                    OutlinedButton(onClick={model.step(1)}) { Text(stringResource(R.string.next)) }
-                    Text(data.month.toString(), modifier=Modifier.padding(top=12.dp))
-                }
-            }
+        LazyColumn(Modifier.padding(inset).fillMaxSize().testTag("log-screen"), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { Text(stringResource(R.string.app_name), style=MaterialTheme.typography.headlineSmall) }
             item {
                 ElevatedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.padding(horizontal=14.dp, vertical=10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(R.string.expected, ShiftMath.amount(expected)), style=MaterialTheme.typography.titleLarge)
                         val minutes=data.shifts.sumOf{it.result().minutes}
-                        Text(stringResource(R.string.summary, data.shifts.size, minutes/60, minutes%60))
+                        Text(pluralStringResource(R.plurals.shift_summary, data.shifts.size, data.shifts.size, minutes/60, minutes%60),style=MaterialTheme.typography.bodySmall)
                         Text(if(paid==null) stringResource(R.string.receipt_unset) else stringResource(R.string.actual, ShiftMath.amount(paid)))
-                        if(paid!=null) Text(stringResource(R.string.delta, ShiftMath.amount(paid-expected)))
-                        Text(stringResource(R.string.estimate_note),style=MaterialTheme.typography.bodySmall)
-                        TextButton(onClick={receipt=true;receiptError=false}) { Text(stringResource(R.string.enter_payment)) }
+                        if(paid!=null) Text(stringResource(R.string.delta, ShiftMath.amount(paid-expected)),
+                            color=if(paid<expected)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                        TextButton(onClick={receipt=true;receiptError=false},contentPadding=PaddingValues(horizontal=4.dp)) {
+                            Text(stringResource(R.string.enter_payment))
+                        }
                     }
                 }
             }
             item {
+                MonthCalendar(data.month, selectedDay, currentDate, counts, model::step) { chosenIso=it.toString() }
+            }
+            item {
+                Text(dayLabel, style=MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     Button(onClick={editing=null;editor=true}) { Text(stringResource(R.string.add)) }
                     OutlinedButton(enabled=data.shifts.isNotEmpty() && exportText==null,onClick={
@@ -135,12 +148,12 @@ private fun LogScreen(model: LogModel) {
                     }) { Text(stringResource(R.string.export)) }
                 }
                 if(failure) Text(stringResource(R.string.write_error),color=MaterialTheme.colorScheme.error)
-                if(data.shifts.isEmpty()) Text(stringResource(R.string.empty),modifier=Modifier.padding(top=12.dp))
+                if(selectedShifts.isEmpty()) Text(stringResource(R.string.no_shifts_day),modifier=Modifier.padding(top=8.dp))
             }
-            items(data.shifts,key={it.id}) { s ->
+            items(selectedShifts,key={it.id}) { s ->
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
-                        Text("${s.workDate} · ${s.label}",style=MaterialTheme.typography.titleMedium)
+                        Text(s.label,style=MaterialTheme.typography.titleMedium)
                         val suffix=if(s.endMinute<s.startMinute) " (+1)" else ""
                         Text("${ShiftMath.time(s.startMinute)}–${ShiftMath.time(s.endMinute)}$suffix · ${ShiftMath.amount(s.result().expectedTet)} GEL")
                         Row {
@@ -152,9 +165,9 @@ private fun LogScreen(model: LogModel) {
             }
         }
     }
-    if(editor) ShiftEditor(editing,data.month,data.shifts.firstOrNull(),busy,onDismiss={if(!busy)editor=false}) {
+    if(editor) ShiftEditor(editing,selectedDay,data.shifts.firstOrNull(),busy,onDismiss={if(!busy)editor=false}) {
         busy=true; failure=false
-        model.write(it) { ok -> busy=false;if(ok)editor=false else failure=true }
+        model.write(it) { ok -> busy=false;if(ok){chosenIso=it.workDate;editor=false}else failure=true }
     }
     deleting?.let { target ->
         AlertDialog(onDismissRequest={if(!busy)deleting=null},title={Text(stringResource(R.string.confirm_delete))},
@@ -165,8 +178,8 @@ private fun LogScreen(model: LogModel) {
     if(receipt) {
         var text by rememberSaveable(data.month.toString()) { mutableStateOf(paid?.let(ShiftMath::amount) ?: "") }
         AlertDialog(onDismissRequest={if(!busy)receipt=false},title={Text(stringResource(R.string.enter_payment))},
-            text={OutlinedTextField(text,{text=it;receiptError=false},label={Text(stringResource(R.string.payment_label))},singleLine=true,
-                isError=receiptError,supportingText={if(receiptError)Text(stringResource(R.string.amount_error)) else Text(stringResource(R.string.clear_hint))})},
+            text={Column { Text(stringResource(R.string.estimate_note),style=MaterialTheme.typography.bodySmall); OutlinedTextField(text,{text=it;receiptError=false},label={Text(stringResource(R.string.payment_label))},singleLine=true,
+                isError=receiptError,supportingText={if(receiptError)Text(stringResource(R.string.amount_error)) else Text(stringResource(R.string.clear_hint))}) } },
             confirmButton={TextButton(enabled=!busy,onClick={
                 val parsed=runCatching { text.trim().takeIf { it.isNotEmpty() }?.let(ShiftMath::tetri) }
                 if(parsed.isFailure)receiptError=true else {busy=true;model.receipt(data.month,parsed.getOrNull()){ok->busy=false;if(ok)receipt=false else receiptError=true}}
@@ -176,8 +189,8 @@ private fun LogScreen(model: LogModel) {
 }
 
 @Composable
-private fun ShiftEditor(current: Shift?,month: YearMonth, last: Shift?,busy: Boolean,onDismiss:()->Unit,onSave:(Shift)->Unit) {
-    var date by rememberSaveable { mutableStateOf(current?.workDate ?: if(YearMonth.from(today())==month)today().toString() else month.atDay(1).toString()) }
+private fun ShiftEditor(current: Shift?,selectedDay: LocalDate, last: Shift?,busy: Boolean,onDismiss:()->Unit,onSave:(Shift)->Unit) {
+    var date by rememberSaveable { mutableStateOf(current?.workDate ?: selectedDay.toString()) }
     var label by rememberSaveable { mutableStateOf(current?.label ?: last?.label.orEmpty()) }
     var start by rememberSaveable { mutableStateOf(ShiftMath.time(current?.startMinute ?: last?.startMinute ?: 540)) }
     var end by rememberSaveable { mutableStateOf(ShiftMath.time(current?.endMinute ?: last?.endMinute ?: 1020)) }
