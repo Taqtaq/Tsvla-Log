@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
+import java.io.File
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -49,11 +51,23 @@ class ShiftFlowTest {
         ui.waitUntil(30_000) { ui.onAllNodesWithText("Difference: -5.00 GEL").fetchSemanticsNodes().isNotEmpty() }
 
         val inst = InstrumentationRegistry.getInstrumentation()
-        val monitor = inst.addMonitor(IntentFilter(Intent.ACTION_CREATE_DOCUMENT), Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null), true)
+        val file = File(ui.activity.cacheDir, "test-export-${System.currentTimeMillis()}.csv")
+        val filter = IntentFilter(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            addDataType("text/csv")
+        }
+        val simulatedPicker = Intent().setData(Uri.fromFile(file))
+        val monitor = inst.addMonitor(filter, Instrumentation.ActivityResult(Activity.RESULT_OK, simulatedPicker), true)
         try {
             ui.onNodeWithText("Export CSV").performClick()
-            ui.waitUntil(20_000) { monitor.hits > 0 }
-        } finally { inst.removeMonitor(monitor) }
+            ui.waitUntil(45_000) { monitor.hits > 0 && file.exists() && file.length() > 0 }
+            val exported = file.readText(Charsets.UTF_8)
+            assertTrue(exported.contains(marker))
+            assertTrue(exported.contains(",210,8.00,2.00,30.00,GEL"))
+        } finally {
+            inst.removeMonitor(monitor)
+            file.delete()
+        }
 
         val app = ui.activity.application as TsvlaApplication
         val month = YearMonth.from(LocalDate.now(ZoneId.of("Asia/Tbilisi")))
