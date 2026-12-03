@@ -31,6 +31,7 @@ class ShiftFlowTest {
 
     @Test fun overnightShiftSurvivesActivityRecreationAndExports() {
         val marker = "Device test café ${System.currentTimeMillis()}"
+        ui.onNodeWithTag("log-screen").performScrollToNode(hasText("Add shift"))
         ui.onNodeWithText("Add shift").performClick()
         enter("Job or venue", marker)
         enter("Starts (HH:mm)", "22:00")
@@ -39,11 +40,14 @@ class ShiftFlowTest {
         enter("Hourly rate (GEL)", "8")
         enter("Tips or bonus (GEL)", "2")
         ui.onNodeWithText("Save").performClick()
-        ui.waitUntil(30_000) { ui.onAllNodesWithText(marker, substring=true).fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(30_000) { ui.onAllNodesWithTag("log-screen").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("log-screen").performScrollToNode(hasText(marker, substring=true))
         ui.onNodeWithText("22:00–02:00 (+1) · 30.00 GEL").assertExists()
 
         ui.activityRule.scenario.recreate()
-        ui.waitUntil(30_000) { ui.onAllNodesWithText(marker, substring=true).fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(30_000) { ui.onAllNodesWithTag("log-screen").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("log-screen").performScrollToNode(hasText(marker, substring=true))
+        ui.onNodeWithTag("log-screen").performScrollToNode(hasText("Expected: 30.00 GEL"))
         ui.onNodeWithText("Expected: 30.00 GEL").assertExists()
         ui.onNodeWithText("Record payment").performClick()
         ui.onNode(hasSetTextAction() and hasText("Received for this month (GEL)")).performTextReplacement("25")
@@ -59,6 +63,7 @@ class ShiftFlowTest {
         val simulatedPicker = Intent().setData(Uri.fromFile(file))
         val monitor = inst.addMonitor(filter, Instrumentation.ActivityResult(Activity.RESULT_OK, simulatedPicker), true)
         try {
+            ui.onNodeWithTag("log-screen").performScrollToNode(hasText("Export CSV"))
             ui.onNodeWithText("Export CSV").performClick()
             ui.waitUntil(45_000) { monitor.hits > 0 && file.exists() && file.length() > 0 }
             val exported = file.readText(Charsets.UTF_8)
