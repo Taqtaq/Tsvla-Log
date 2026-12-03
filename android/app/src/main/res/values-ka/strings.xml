@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">ცვლა · Tsvla Log</string>
-    <string name="prev">წინა</string><string name="next">შემდეგი</string>
+    <string name="prev">წინა თვე</string><string name="next">შემდეგი თვე</string>
     <string name="expected">მოსალოდნელი: %1$s ₾</string>
     <string name="summary">%1$d ცვლა · %2$d სთ %3$d წთ</string>
     <string name="receipt_unset">გადახდა ჯერ არ არის მითითებული</string>
@@ -16,4 +16,7 @@
     <string name="start">დაწყება (HH:mm)</string><string name="end">დასრულება (HH:mm)</string><string name="pause">არაანაზღაურებადი შესვენება (წთ)</string>
     <string name="rate">საათობრივი ანაზღაურება (₾)</string><string name="tips">ჩაის ფული ან ბონუსი (₾)</string>
     <string name="invalid_shift">შეამოწმეთ სამუშაო, თარიღი, სამუშაო საათები, შესვენება და თანხები.</string>
+    <string name="calendar_has_shift">ჩაწერილია ცვლა</string>
+    <string name="no_shifts_day">ამ დღეს ცვლები არ არის.</string>
+    <plurals name="shift_summary"><item quantity="one">%1$d ცვლა · %2$d სთ %3$d წთ</item><item quantity="other">%1$d ცვლა · %2$d სთ %3$d წთ</item></plurals>
 </resources>
