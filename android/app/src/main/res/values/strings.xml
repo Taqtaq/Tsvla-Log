@@ -19,4 +19,7 @@
     <string name="calendar_has_shift">has shifts</string>
     <string name="no_shifts_day">No shifts on this day.</string>
     <plurals name="shift_summary"><item quantity="one">%1$d shift · %2$d h %3$d min</item><item quantity="other">%1$d shifts · %2$d h %3$d min</item></plurals>
+    <string name="expected_month">Expected this month</string>
+    <string name="money">%1$s GEL</string>
 </resources>
+

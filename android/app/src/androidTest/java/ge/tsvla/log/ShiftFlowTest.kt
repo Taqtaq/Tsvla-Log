@@ -42,13 +42,13 @@ class ShiftFlowTest {
         ui.onNodeWithText("Save").performClick()
         ui.waitUntil(30_000) { ui.onAllNodesWithTag("log-screen").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("log-screen").performScrollToNode(hasText(marker, substring=true))
-        ui.onNodeWithText("22:00–02:00 (+1) · 30.00 GEL").assertExists()
+        ui.onNodeWithText("22:00–02:00 (+1)").assertExists()
 
         ui.activityRule.scenario.recreate()
         ui.waitUntil(30_000) { ui.onAllNodesWithTag("log-screen").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("log-screen").performScrollToNode(hasText(marker, substring=true))
-        ui.onNodeWithTag("log-screen").performScrollToNode(hasText("Expected: 30.00 GEL"))
-        ui.onNodeWithText("Expected: 30.00 GEL").assertExists()
+        ui.onNodeWithTag("log-screen").performScrollToNode(hasTestTag("month-expected"))
+        ui.onNodeWithTag("month-expected").assertTextEquals("30.00 GEL")
         ui.onNodeWithText("Record payment").performClick()
         ui.onNode(hasSetTextAction() and hasText("Received for this month (GEL)")).performTextReplacement("25")
         ui.onNodeWithText("Save").performClick()
@@ -85,3 +85,4 @@ class ShiftFlowTest {
         assertTrue(buildCsv(rows).contains(",210,8.00,2.00,30.00,GEL"))
     }
 }
+

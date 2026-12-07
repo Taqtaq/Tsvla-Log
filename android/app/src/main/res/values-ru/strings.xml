@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Tsvla Log</string>
+    <string name="prev">Предыдущий месяц</string><string name="next">Следующий месяц</string>
+    <string name="expected">Ожидается: %1$s ₾</string>
+    <string name="expected_month">Ожидается за месяц</string><string name="money">%1$s ₾</string>
+    <string name="summary">%1$d смен · %2$d ч %3$d мин</string>
+    <string name="receipt_unset">Оплата не записана</string>
+    <string name="actual">Получено: %1$s ₾</string><string name="delta">Разница: %1$s ₾</string>
+    <string name="estimate_note">Это примерная сумма. Сравнивай суммы на одинаковых условиях и не учитывай чаевые дважды.</string>
+    <string name="enter_payment">Записать оплату</string><string name="payment_label">Получено за месяц (₾)</string>
+    <string name="amount_error">Проверь сумму и попробуй ещё раз.</string><string name="clear_hint">Оставь поле пустым, чтобы убрать запись об оплате.</string>
+    <string name="add">Добавить смену</string><string name="edit">Изменить</string><string name="delete">Удалить</string>
+    <string name="export">Экспорт CSV</string><string name="save">Сохранить</string><string name="cancel">Отмена</string>
+    <string name="empty">В этом месяце нет смен.</string><string name="confirm_delete">Удалить эту смену?</string>
+    <string name="write_error">Не удалось сохранить. Попробуй ещё раз.</string>
+    <string name="job">Работа или заведение</string><string name="date">Дата начала (ГГГГ-ММ-ДД)</string>
+    <string name="start">Начало (ЧЧ:ММ)</string><string name="end">Конец (ЧЧ:ММ)</string><string name="pause">Неоплачиваемый перерыв (мин)</string>
+    <string name="rate">Ставка в час (₾)</string><string name="tips">Чаевые или бонус (₾)</string>
+    <string name="invalid_shift">Проверь название, дату, время смены, перерыв и суммы.</string>
+    <string name="calendar_has_shift">есть смены</string><string name="no_shifts_day">На этот день смен нет.</string>
+    <plurals name="shift_summary">
+        <item quantity="one">%1$d смена · %2$d ч %3$d мин</item>
+        <item quantity="few">%1$d смены · %2$d ч %3$d мин</item>
+        <item quantity="many">%1$d смен · %2$d ч %3$d мин</item>
+        <item quantity="other">%1$d смены · %2$d ч %3$d мин</item>
+    </plurals>
+</resources>

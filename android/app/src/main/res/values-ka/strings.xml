@@ -19,4 +19,7 @@
     <string name="calendar_has_shift">ჩაწერილია ცვლა</string>
     <string name="no_shifts_day">ამ დღეს ცვლები არ არის.</string>
     <plurals name="shift_summary"><item quantity="one">%1$d ცვლა · %2$d სთ %3$d წთ</item><item quantity="other">%1$d ცვლა · %2$d სთ %3$d წთ</item></plurals>
+    <string name="expected_month">ამ თვის მოსალოდნელი ანაზღაურება</string>
+    <string name="money">%1$s ₾</string>
 </resources>
+

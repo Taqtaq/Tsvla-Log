@@ -16,3 +16,7 @@ Tsvla Log (ცვლა = смена) — журнал личных почасо
 Откройте каталог `android/` в Android Studio. Нужны JDK 17 или 21 и установленный Android SDK 36. Из каталога `android/`: `./gradlew :app:assembleDebug :app:testDebugUnitTest` (в Windows: `gradlew.bat`). Релиз не подписан отдельным ключом и не опубликован. Данные остаются на устройстве; в манифесте нет разрешения на интернет.
 
 Ручная проверка перед выдачей тестировщикам: [чеклист устройства](docs/DEVICE-QA.md). Не используйте рабочие зарплатные данные для баг-репортов.
+
+## Android 0.3 visual preview
+
+The Android UI has a redesigned calendar and clearer monthly totals. The app follows the device language in Georgian, Russian, and English, with English as the fallback. Build the separate preview with `./gradlew :app:assemblePreview` from `android`. It installs as `ge.tsvla.log.preview` with an empty database, without replacing the existing app. The normal Android variant retains `ge.tsvla.log` and the original Room schema and database name.

@@ -16,10 +16,11 @@ class ColdStartTest {
 
     @Test fun previousShiftAndPaymentRemainAfterColdStart() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("cold_start_fixture") == "true")
-        ui.waitUntil(45_000) { ui.onAllNodesWithText("Expected: 30.00 GEL").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(45_000) { ui.onAllNodesWithTag("month-expected").filter(hasText("30.00 GEL")).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Received: 25.00 GEL").assertExists()
         ui.onNodeWithText("Difference: -5.00 GEL").assertExists()
         ui.onNodeWithTag("log-screen").performScrollToNode(hasText("Device test café ", substring=true))
         ui.onNodeWithText("Device test café ", substring=true).assertExists()
     }
 }
+

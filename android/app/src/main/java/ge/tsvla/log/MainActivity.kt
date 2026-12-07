@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -15,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -22,7 +24,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -40,9 +45,30 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Locale
 
 private val localZone = ZoneId.of("Asia/Tbilisi")
 private fun today() = LocalDate.now(localZone)
+internal fun supportedUiLocale(locale: Locale): Locale =
+    if (locale.language in setOf("ka", "ru", "en")) locale else Locale.ENGLISH
+
+private val mintDay = lightColorScheme(
+    primary = Color(0xFF206E4B), onPrimary = Color.White,
+    primaryContainer = Color(0xFFE5F1E4), onPrimaryContainer = Color(0xFF163A29),
+    background = Color(0xFFF8FAF6), onBackground = Color(0xFF182B22),
+    surface = Color.White, onSurface = Color(0xFF203B2D),
+    surfaceVariant = Color(0xFFE9EFE8), onSurfaceVariant = Color(0xFF506758),
+    outline = Color(0xFF6C8274), outlineVariant = Color(0xFFD6E2D7),
+)
+private val mintNight = darkColorScheme(
+    primary = Color(0xFFA6DCBB), onPrimary = Color(0xFF002113),
+    primaryContainer = Color(0xFF213D2D), onPrimaryContainer = Color(0xFFDAF3E1),
+    background = Color(0xFF121B16), onBackground = Color(0xFFE5F2E8),
+    surface = Color(0xFF1B2921), onSurface = Color(0xFFE4F2E7),
+    surfaceVariant = Color(0xFF273A2E), onSurfaceVariant = Color(0xFFBCCFC1),
+    outline = Color(0xFF8AA491), outlineVariant = Color(0xFF3F5647),
+)
+
 data class MonthData(val month: YearMonth, val shifts: List<Shift> = emptyList(), val receipt: Receipt? = null)
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -76,8 +102,7 @@ class MainActivity : ComponentActivity() {
         val repo = (application as TsvlaApplication).repository
         setContent {
             val model: LogModel = viewModel(factory = viewModelFactory { initializer { LogModel(repo) } })
-            val colors = if (isSystemInDarkTheme()) darkColorScheme(primary = Color(0xFF80E6B2))
-            else lightColorScheme(primary = Color(0xFF16644A))
+            val colors = if (isSystemInDarkTheme()) mintNight else mintDay
             MaterialTheme(colorScheme = colors) { LogScreen(model) }
         }
     }
@@ -116,51 +141,91 @@ private fun LogScreen(model: LogModel) {
     val grouped = remember(data.shifts) { data.shifts.groupBy(Shift::workDate) }
     val counts = remember(grouped) { grouped.mapValues { (_, rows) -> rows.size } }
     val selectedShifts = grouped[selectedDay.toString()].orEmpty()
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = supportedUiLocale(LocalConfiguration.current.locales[0])
     val dayLabel = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(selectedDay)
-    Scaffold { inset ->
-        LazyColumn(Modifier.padding(inset).fillMaxSize().testTag("log-screen"), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Text(stringResource(R.string.app_name), style=MaterialTheme.typography.headlineSmall) }
+    val colors = MaterialTheme.colorScheme
+    val minutes = data.shifts.sumOf { it.result().minutes }
+    Scaffold(containerColor = colors.background, contentWindowInsets = WindowInsets.safeDrawing) { inset ->
+        LazyColumn(
+            Modifier.padding(inset).fillMaxSize().testTag("log-screen"),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             item {
-                ElevatedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(horizontal=14.dp, vertical=10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(R.string.expected, ShiftMath.amount(expected)), style=MaterialTheme.typography.titleLarge)
-                        val minutes=data.shifts.sumOf{it.result().minutes}
-                        Text(pluralStringResource(R.plurals.shift_summary, data.shifts.size, data.shifts.size, minutes/60, minutes%60),style=MaterialTheme.typography.bodySmall)
-                        Text(if(paid==null) stringResource(R.string.receipt_unset) else stringResource(R.string.actual, ShiftMath.amount(paid)))
-                        if(paid!=null) Text(stringResource(R.string.delta, ShiftMath.amount(paid-expected)),
-                            color=if(paid<expected)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                        TextButton(onClick={receipt=true;receiptError=false},contentPadding=PaddingValues(horizontal=4.dp)) {
-                            Text(stringResource(R.string.enter_payment))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.app_name), Modifier.weight(1f),
+                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp))
+                    FilledTonalButton(
+                        enabled = data.shifts.isNotEmpty() && exportText == null,
+                        onClick = { exportText = buildCsv(data.shifts); export.launch("tsvla-${data.month}.csv") },
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                    ) { Text(stringResource(R.string.export)) }
+                }
+            }
+            item {
+                Card(
+                    Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
+                ) {
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 5.dp)) {
+                        Text(stringResource(R.string.expected_month), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.money, ShiftMath.amount(expected)), Modifier.testTag("month-expected"),
+                            style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                        Text(pluralStringResource(R.plurals.shift_summary, data.shifts.size, data.shifts.size, minutes / 60, minutes % 60),
+                            style = MaterialTheme.typography.bodySmall)
+                        if (paid != null) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(stringResource(R.string.actual, ShiftMath.amount(paid)), style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.delta, ShiftMath.amount(paid - expected)),
+                                color = if (paid < expected) colors.error else colors.onPrimaryContainer,
+                                style = MaterialTheme.typography.bodyMedium)
+                        }
+                        TextButton(onClick = { receipt = true; receiptError = false }, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                            Text(stringResource(R.string.enter_payment), color = colors.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
             }
+            item { MonthCalendar(data.month, selectedDay, currentDate, counts, model::step) { chosenIso = it.toString() } }
             item {
-                MonthCalendar(data.month, selectedDay, currentDate, counts, model::step) { chosenIso=it.toString() }
+                Text(dayLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (failure) Text(stringResource(R.string.write_error), color = colors.error)
+                if (selectedShifts.isEmpty()) Text(stringResource(R.string.no_shifts_day),
+                    modifier = Modifier.padding(top = 5.dp), color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium)
             }
-            item {
-                Text(dayLabel, style=MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Button(onClick={editing=null;editor=true}) { Text(stringResource(R.string.add)) }
-                    OutlinedButton(enabled=data.shifts.isNotEmpty() && exportText==null,onClick={
-                        exportText=buildCsv(data.shifts);export.launch("tsvla-${data.month}.csv")
-                    }) { Text(stringResource(R.string.export)) }
-                }
-                if(failure) Text(stringResource(R.string.write_error),color=MaterialTheme.colorScheme.error)
-                if(selectedShifts.isEmpty()) Text(stringResource(R.string.no_shifts_day),modifier=Modifier.padding(top=8.dp))
-            }
-            items(selectedShifts,key={it.id}) { s ->
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(s.label,style=MaterialTheme.typography.titleMedium)
-                        val suffix=if(s.endMinute<s.startMinute) " (+1)" else ""
-                        Text("${ShiftMath.time(s.startMinute)}–${ShiftMath.time(s.endMinute)}$suffix · ${ShiftMath.amount(s.result().expectedTet)} GEL")
+            items(selectedShifts, key = { it.id }) { s ->
+                OutlinedCard(
+                    Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.outlinedCardColors(containerColor = colors.surface),
+                ) {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(s.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                val suffix = if (s.endMinute < s.startMinute) " (+1)" else ""
+                                Text("${ShiftMath.time(s.startMinute)}–${ShiftMath.time(s.endMinute)}$suffix",
+                                    color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Text(stringResource(R.string.money, ShiftMath.amount(s.result().expectedTet)),
+                                color = colors.primary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        }
                         Row {
-                            TextButton(onClick={editing=s;editor=true}) { Text(stringResource(R.string.edit)) }
-                            TextButton(onClick={deleting=s}) { Text(stringResource(R.string.delete)) }
+                            TextButton(onClick = { editing = s; editor = true }) { Text(stringResource(R.string.edit)) }
+                            TextButton(onClick = { deleting = s }) { Text(stringResource(R.string.delete)) }
                         }
                     }
+                }
+            }
+            item {
+                Button(onClick = { editing = null; editor = true },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) {
+                    Text("+", fontSize = 19.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.add), fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -230,3 +295,4 @@ internal fun buildCsv(shifts: List<Shift>): String = buildString {
         append("\r\n")
     }
 }
+
