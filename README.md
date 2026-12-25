@@ -1,18 +1,50 @@
 # Tsvla Log
-Tsvla Log (ცვლა = смена) — журнал личных почасовых смен в GEL.
 
-В комплекте браузерный пилот и Android-проект. Откройте `prototype/demo.html` (русский) или `prototype/demo-ka.html` (грузинский) в обычном браузере. Данные пилота остаются в локальном хранилище браузера; не вводите чужие персональные данные. Копия использует новый ключ: старый прототип и его записи не изменяются.
+**An offline shift tracker for people paid by the hour in Georgia.** Record shifts, unpaid breaks and tips, then compare the amount you expected with what you received. *Tsvla* (ცვლა) means “shift” in Georgian.
 
-- [Архитектура Android и правила расчёта](docs/ARCHITECTURE.md)
-- [Решение по продукту, проверка спроса и реклама](docs/DECISION.md)
-- `src/shift-math.cjs` — расчёт в тетри и сравнение выплаты.
-- `node --test` — тесты ядра, Node 18+ без зависимостей.
-- [Как провести семидневный пилот](docs/PILOT.md)
-- `prototype/demo.html` — браузерный пилот: ввод смены, итоги месяца и CSV; с фиксированной валютой GEL и общим ядром расчёта. Также есть ручная сверка ожидаемой и полученной выплаты за месяц.
+The project includes an Android app built with Kotlin, Jetpack Compose and Room, plus a browser prototype for trying the calculation without installing an app. Amounts are in Georgian lari (GEL).
 
-Порядок работ: дать пилот 8–10 людям → проверить, возвращаются ли они после первой смены → решить про Android. Первое Android-задание: «Месяц → добавить смену → итог виден после перезапуска», без рекламы.
+## Try a night shift in one minute
 
-## Android
-Откройте каталог `android/` в Android Studio. Нужны JDK 17 или 21 и установленный Android SDK 36. Из каталога `android/`: `./gradlew :app:assembleDebug :app:testDebugUnitTest` (в Windows: `gradlew.bat`). Релиз не подписан отдельным ключом и не опубликован. Данные остаются на устройстве; в манифесте нет разрешения на интернет.
+Download the [Russian](prototype/demo.html) or [Georgian](prototype/demo-ka.html) HTML file and open it locally in a browser. Pick an empty month and try this example.
 
-Ручная проверка перед выдачей тестировщикам: [чеклист устройства](docs/DEVICE-QA.md). Не используйте рабочие зарплатные данные для баг-репортов.
+| Step | Expected result |
+| --- | --- |
+| Enter a shift from 22:00 to 02:00 with a 30-minute unpaid break | 3 hours and 30 minutes of paid time |
+| Set the hourly rate to ₾8 and add ₾2 in tips | ₾28 in wages plus ₾2 in tips |
+| Record a monthly payment of ₾25 | The app shows a ₾5 shortfall |
+| Reload the page in the same browser | The saved shift is still there |
+
+The prototype also shows monthly totals and exports CSV files. It uses a separate browser storage key, leaving earlier prototype records intact. Use fictional figures for demonstrations and keep personal pay details out of screenshots and bug reports.
+
+## How the calculation works
+
+The [JavaScript calculation module](src/shift-math.cjs) uses integer tetri, the smallest unit of GEL. It counts minutes across midnight, subtracts unpaid breaks, rounds wages to the nearest tetri, then adds tips. A missing payment is treated separately from a recorded payment of zero.
+
+Run the [calculation tests](test/shift-math.test.cjs) and browser logic tests from the repository root with Node.js 18 or later. No npm dependencies are required.
+
+```sh
+node --test
+```
+
+## Run the Android app
+
+Open [android/](android/) in Android Studio with JDK 17 or 21 and Android SDK 36. The app targets Android 8.0 (API 26) and later. From the Android directory, build the debug APK and run the unit tests.
+
+```sh
+./gradlew :app:assembleDebug :app:testDebugUnitTest
+```
+
+On Windows, run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Add a shift, close the app and reopen it to verify that the monthly total persists. The Android app stores records on the device and requests no internet permission.
+
+## Pilot and documentation
+
+The current build is a prototype with no store release. The pilot plan is to invite 8–10 hourly workers, see whether they return after logging their first shift and use their feedback to guide the next Android changes.
+
+The following project notes are in Russian.
+
+- [Android architecture and calculation rules](docs/ARCHITECTURE.md)
+- [Product decisions, demand and advertising](docs/DECISION.md)
+- [Seven-day pilot plan](docs/PILOT.md)
+- [Device QA checklist](docs/DEVICE-QA.md)
+- [Another walkthrough with an edited shift](docs/DEMO.md)
